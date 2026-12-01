@@ -1,43 +1,36 @@
-# FastDH 已确认事实与待核验能力
+# FastDH 已确认平台能力与边界
 
-本参考来源有两层：技能设计者在 2026-11-19 的逐项确认，以及《泽昊-FastDH_运营与配置控制台使用手册.md》对当前 Native 控制台的章节说明。它不是对线上实例的实播证明。后续有实际矛盾时，只重新核验受影响部分；不能以旧说明自动覆盖新的明确结论。
+本参考归纳线上 `https://www.vivalive.ai/fastdh-front/ops/fastdh` 控制台与 JSON Schema 的实测能力及约束边界，用于指导内容设计、编排校验与交接验收。
 
-## 已确认，可直接用于制作
+## 平台能力清单与制作约束
 
-| 事实／约定 | 对制作的影响 |
+| 能力／约定 | 对制作与上传包的影响 |
 |---|---|
-| Soul.md、Agents.md 进入主播／Agent 上下文 | 保留角色与行为内容，不把提示词当作创建后台节目或工作流 |
-| LiveScript 按指定非空行范围读取 | 非空标题和配置说明也计数；口播范围必须排除说明 |
-| video_template_N.md 用模板标识、video_template_category 和简介描述资源 | 保留已有字段、值和模板编号；不擅自翻译机器标识 |
-| 编排索引和媒体映射不上传 | 用于检查和人工配置，不宣称上传它们会自动建节目 |
-| 运营配置的编排顺序优先 | Introduction 不能代替编排 |
-| 仅选择模型调度时才参考 Introduction 检索、判断和选片 | 简介写真实画面、用途和必要区分特征；帮助选择而非任意编舞 |
-| 素材分 LIPSYNC 底板、离线视频 | 微动作、舞蹈、表演等都是离线视频内容，不另立顶层类型 |
-| 离线播放失败、超时和恢复由 FastDH 兜底 | 不纳入本技能的问题、脚本分支、预算或验收 |
+| `Soul.md`、`Agents.md` 进入主播／Agent 上下文；`Scenario-specific instructions` 追加在其后 | 三者勿写冲突语言或行为规则；**播出语种锁定与专有名词白名单、趣测/塔罗完整玩法题库全部写进 `Agents.md`**，人设风格与 6 组对话示例写进 `Soul.md` |
+| `LiveScript.md` 按非空行范围读取；配置说明行也占非空行 | 口播行范围必须排除 `[Configuration \| ...]`；`LiveScript.md` 正文不得写任何语音情感标记或列表/标题语法 |
+| **语音情感 `speech_emotion_enabled` + `live_script_entries`** | 9 个有效标签：`natural`、`non`、`neutral`、`happy`、`sad`、`angry`、`fearful`、`disgust`、`surprised`；因 `non`/`neutral` 听感区分度低，生成首选其余 7 个明确标签，并分离存放在 `LiveScript_Nonempty_Line_Index.md` 情感表 |
+| **十语支持 `live_script_language`** | 支持 `English, Chinese, French, Spanish, Russian, German, Korean, Japanese, Indonesian, Vietnamese`；实际播报语言由 `Agents.md` 强制约束，不在编排包输出后端尚未稳定的 `speech_language` 字段 |
+| **观众记忆与连续对话身份隔离** | 观众记忆与多轮等待均以可信 `viewer_id` + `viewer_platform` 归属（昵称不代替 ID）；多步交互规则与稳定 `userId` 绑定 |
+| **节目编排 Schema v2（3 类元素）** | 仅支持 `live`、`template_video`、`simulated_comment`，上限 **500 项**（`live_programme` JSON ≤ 1,000,000 UTF-8 字节）；UI 与索引循环范围为 1-based 闭区间，JSON 为 0-based 半开区间 `[loop_start, loop_end)`；离线视频期间评论按接收时间排队最长 180 秒 |
+| **实时口播与三态协同** | 真实弹幕与 `simulated_comment` 均在 `live`（`script` 或 `none` + `duration` 接收窗）期间进入，于断句后（`timing: after_current_speech`）执行回复或切换离线视频，结束后按 `return_policy: resume` 与 `live_interrupt_resume_seconds` 自动续播；`live` 默认 **`Background loop = true`（勾选循环播放背景模板）**、`max_performances = null`、`End condition = video_ended`、`Switch mode = GRACEFUL` |
+| **虚拟弹幕 `simulated_comment`** | `text`（1–500 单行无换行，推荐 **2–7 词公屏口语短句/短词拼接**）、`userId`（1–64，统一用 `_` 连接为 `<前缀>_<触发词>` 或 `<前缀>_LLM`，**全文严禁空格与 `&`，触发词中的空格统一替换为 `_`**）、`nickName` → JSON 字符串 `userInfo`；SENT 即完成并立即推进下一项（连发 `1:N` 波次须配 `Per viewer` 冷却与足额 `live` 消化窗） |
+| **互动规则引擎与等待窗 `audience_wait_seconds`** | 当前统一配置 **`Comments`** 规则（暂不配礼物/按钮/卡片）；匹配流程为：先全表按序检查 `any_keywords`（规范化不区分大小写**子串**，多规则/多词均按列表顺序取先匹配项），均不中再按序检查 `conditions.semantic`。每步等待 `0–300` 秒、单规则最多 8 步、总等待 ≤ `1200` 秒；规则预览使用 Chat Playground |
+| **`video_template_*.md` 与 `multimedia_*.md`** | 模板文件使用单行 `video_template_category: <cat>` + 单一 `## Introduction` 标题（避免重复标题污染 OpenFM 摘要）；表演描述用 `multimedia_*.md` + `media_key: media_...` |
+| **已知后端缺陷拦截** | 严禁为非旧队列 `live` 元素同时配置 `max_performances = 1` 与 `end_condition = "performance_limit"`（后端清理逻辑会置空数值导致校验失败） |
+| **外部快速建号接口** | `POST /viva-live-fastdh/api/fastdh/agents`（Basic Auth，`name` + `soul_text`）仅建极简空闲伴聊默认场景且非幂等；完整直播间不走此接口 |
 
-模板原始示例存在 `## Introduction` 和 `**## Introduction**` 两种写法；用户未确认解析器的严格差异。既有文件保留结构，新文件默认 `## Introduction`。如果实际上传依赖特定字面格式，再请运营核验并统一，而不是声称两者完全等价。
+## 仍需按项目实播或环境核验的事项
 
-## 按项目核验，仅在会影响方案时询问
+- **FaceMarket 资源与别名落地**：本技能只维护符合 FastDH 规范的别名、映射和描述；实际媒体由人工上传配置至 FaceMarket 并核实别名一致。
+- **`performance` / `media.play` 播放资产**：需在 Capabilities 注册 `media.play` 绑定且 Brain 端能解析精确 `media_` 别名。
+- **选评队列策略与触发后缀 `userId` 回归验证**：包内生成的 `live_audience` 默认配置以及含 `_<触发词>`/`_LLM` 的虚拟弹幕 `userId` 在多轮/冷却下的 Brain 运行透传，须在可控测试会话或实盘回归后确认。
+- **精确整条关键词匹配需求**：`any_keywords` 为子串匹配（如 `quiz` 会命中 `myquiz`）；若业务强制要求仅整条匹配，必须通过 `live_audience` 拒收规则或语义条件配合并在实测中核验。
 
-- 实际媒体类别、别名、登记 key 与本地文件的绑定。素材存在不代表已登记。
-- 所需触发事件、精确匹配或自然语言调度能力。
-- 互动窗口中的真实语音／文字输出能力；生成回复动作不等于输出通道。
-- 需要的窗口时长、次数、排队、冷却和窗口外处理能否表达。
-- 特殊循环或硬时长限制的实现能力。
-- 项目需要时的媒体接入格式和 LIPSYNC 使用要求。
+## 别名规范（与 FaceMarket 对齐）
 
-先说明使用者想实现的体验，再提出一个具体核验问题。不要要求普通用户确认抽象“技术可行性”。查阅可访问的现有资料可以降低询问成本，但旧规则只能作为线索。无法查证的部分请用户／运营核验，不替他们宣布通过。
+本地视频保留原文件名，通过媒体映射表关联别名。别名必须满足 `^[a-z][a-z0-9_]{1,30}[a-z0-9]$`（3–32 位小写字母/数字/下划线，字母开头、字母或数字结尾）且项目内唯一：
 
-需要未知能力的互动先给设计草案和核验点，暂不把该部分标为可上传定稿；其他独立工作继续。不要擅自降级为数字点播，也不要为显得完成而填入想象字段、API、media key 或一键导入 JSON。
+- 离线视频：`clip_01`、`clip_02`
+- LIPSYNC 底板：`lip_01`、`lip_02`
 
-## 参考维护
-
-未来新增已确认能力时记录：事实、用户确认日期、适用范围及替代了哪项旧结论。未确认建议不写入已确认表。已完成项目的角色、视频数量、互动码和时长属于项目数据，不能沉淀成全局平台规则。
-
-真实音画表现、实际 TTS 时长和上传情况未经操作时不宣称验证。本技能不主动部署；不把这条限制扩展成一套故障排查或平台运维流程。
-
-## 2026-11-19 别名与互动底板补充确认
-
-用户确认上述命名限制应用于别名：3–32 个字符，仅含小写字母、数字和下划线，字母开头、字母或数字结尾。本地媒体文件名通过映射表关联，不要求与别名同名；取代此前文件名与平台名称一致的建议，不据此推断原始上传文件名的校验规则。
-
-互动窗口可复用 LIPSYNC 底板，也可使用单独提供的底板。命名前缀不决定平台媒体类别或口型能力。命名建议与引用方式见 [文件职责](deliverables.md#别名与互动底板)。
+无需为同一段基础口型底板复制多个重复别名。

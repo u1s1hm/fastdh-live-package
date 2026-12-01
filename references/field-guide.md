@@ -1,64 +1,46 @@
 # FastDH 字段指南
 
-本表供 Agent 生成内容包和给出控制台配置清单使用，不是 FastDH 导入格式，也不新增直播交付文件。`producer default` 是逐场运营建议，不是平台默认。每一行还要标注值的来源状态：`platform default`（手册明确默认）、`producer default`（本场运营建议）、`set`（本场明确设置）、`inherit`（保留现有值）、`clear`（明确清空）或 `needs readback`。平台没有说明的枚举、默认或恢复能力保持 `needs readback`。
+本表供 Agent 生成内容包、填写 `LiveScript_Nonempty_Line_Index.md` 与 `Media_Resources_and_Pending_Checks.md`、以及 `fastdh-console-upload` 自动编译使用。每项注明：**可选枚举/范围**、**字段作用**、**平台默认**、**本技能推荐默认**，以及**状态标识**（`confirmed` / `needs regression`）。
 
-| group | field | applies when | confirmed options | producer default | rationale / source | verification state | local config pointer / runtime result |
+| group | field / UI label | JSON path | options / range | role & behavior | platform default | skill recommended default | status |
 |---|---|---|---|---|---|---|---|
-| identity | Agent Profile | every scene | name, display name, Agents.md, Soul.md | one Agent for one live scene | manual 3.1-3.2 | confirmed | actual Agent ID |
-| identity | Scenario category | live programme | `Live` | `Live` | manual 4.1 | confirmed | actual Scenario ID |
-| identity | Scenario status | publish target | `draft`, `active`, `paused`, `archived` | `active` after review | manual 4.2 | confirmed | published revision |
-| identity | management title | every scene | non-empty Scenario name | Chinese title when requested | manual 4.3; operating convention | needs readback | exact title |
-| runtime | live mode | live script | `manual`, `auto_online`, `auto_online_prologue`, `auto_knowledge`, `auto_knowledge_prologue` | `manual` for supplied LiveScript | manual 8.1 | confirmed | selected value |
-| runtime | content ending | live script | `graceful`, `loop` | ask per scene | manual 8.2 | confirmed | loop bounds |
-| speech_language | generated script language | automatic mode | English, Chinese, French, Spanish, Russian | project language | manual 8.6 | confirmed | language |
-| speech_language | live line interval | live script | 100-120000 ms; platform default 1200 | retain default unless pacing requires change | manual 8.3 | confirmed | saved value |
-| runtime | resume live after interruption | interactive live | 0-300 s; platform default 30 | ask per scene | manual 8.4 | confirmed | saved value |
-| runtime | chunking | live speech | Medium, Sentence, Line, Hybrid | ask when pacing matters | manual 8.5 | confirmed | saved value |
-| speech_language | voice emotion | when the console exposes an emotion control | no handout-backed options or default | needs readback; describe desired feeling in content terms | observed in operations, absent from manual source | needs readback | exact UI label, value, and runtime effect |
-| context | memory retrieval | memory needed | `disabled`, `llm`, `always`, `hybrid` | `disabled`; result limit 6 if enabled | manual 5.1-5.3; operating convention | confirmed | mode and count |
-| context | memory results | memory enabled | 1-50; platform default 6 | 6 | manual 5.2 | confirmed | saved value |
-| context | knowledge retrieval | source-backed claims | same four modes; library and domain required when enabled | follow named source | manual 6.1-6.4 | confirmed | library, collection, domain, order |
-| context | capability authorization | any | derived from configuration; no Scenario model input | let platform derive capabilities | manual 4.5-4.6, 12 | confirmed | derived capabilities |
-| audience | selected-comment queue | comment interaction | enabled/disabled; max 1-200, default 20; expiry empty or 1-86400 | ask whether ordinary comments enter | manual 9 | confirmed | queue settings |
-| orchestration | programme sequence | fixed programme | enabled/disabled; 1-based loop bounds | enabled when ordered content is requested | manual 10.1-10.2 | confirmed | ordered element IDs |
-| orchestration | element type | programme | Live section, Queued performances, Prerecorded digital-human video, Transition | use approved types only | manual 10.3 | confirmed | timeline |
-| orchestration | live end condition | Live section | `Script exhausted` | `Script exhausted` | manual 10.10 | confirmed | line range and source hash |
-| orchestration | offline video end condition | offline video | `Brain reports video ended` | `Brain reports video ended` | manual 10.10; operating convention | confirmed | playback end event |
-| orchestration | queued performance | interaction window | max 1-10; default 1; Set duration default 30 | one per approved window | manual 10.9-10.12 | confirmed | count, duration, timing |
-| orchestration | block audience comments | element | checked/unchecked | checked for real-time speech; interaction windows are the approved route | manual 10.14; operating convention | confirmed | per-element state |
-| orchestration | template switch | element/rule | keep current, fixed category, LLM-assisted; graceful/hard; required optional | only for a real base change | manual 10.7, 11.4 | confirmed | category and mode |
-| orchestration | interaction window | approved performance slot | Queued performances; per-visit max 1-10; duration or video-ended behavior | define position, duration, request quota, and stop policy per scene | manual 10.9-10.12 | confirmed | element ID and settings |
-| interaction | trigger | rule | Comments, Gifts, Buttons, Cards; enabled/disabled | every configured rule enabled; omit unrequested rules | manual 11.1; operating instruction | confirmed | event type and order |
-| interaction | match condition | rule | keyword, event property ID, optional LLM condition; exact matching is not established | use only matching behavior the operator has verified | manual 11.2; substring preview observed | needs readback | rule test evidence |
-| interaction | action | rule | Speak text, Generate reply, Performance deployment, Internal/External capability, Switch template | choose from approved experience | manual 11.4 | confirmed | ordered steps |
-| interaction | timing | rule | After current speech, Immediately | `After current speech` unless interruption approved | manual 11.4 | confirmed | timing |
-| interaction | return | rule | Resume previous content, Stay active, Finish | ask per scene; fixed content normally resumes | manual 11.5 | confirmed | return path |
-| interaction | failure | rule | Abort remaining steps, Continue optional steps | preserve selected platform behavior | manual 11.5 | confirmed | saved choice; runtime unverified |
-| interaction | cooldown | rule | 0-86400 s; Per session, Per viewer | ask per rule | manual 11.5 | confirmed | rule ID and value |
-| interaction | expiry | rule | 1-86400 s; empty semantics/default needs readback | ask when timing is intended | manual 11.5 | confirmed | saved value |
-| validation | save state | configuration groups | identity, runtime, speech_language, audience; partial save possible | require all intended groups read back | manual 17.2-17.4 | confirmed | saved/partial groups |
-| validation | runtime result | production test | Brain session, events, actions, actual IDs | separate readback from real playback | manual 14, 17.4 | confirmed | runtime evidence |
+| identity | Agent Name | `bot_profile.name` | 1–120 chars | 运营可识别角色名；不代替 `agt_` ID | — | 中文或项目名 (`set`) | confirmed |
+| identity | Agents.md | `bot_profile.agents_md` | Markdown text | 行为约束、语言与专有名词白名单、趣测/塔罗玩法与安全条款 | `""` | 完整 5 节 + 玩法题库 (`set`) | confirmed |
+| identity | Soul.md | `bot_profile.soul_md` | Markdown text | 人格、语气、6 组对话示例、事实边界 | `""` | 完整 4 节 + 6 示例 (`set`) | confirmed |
+| identity | Scenario category | `scenario.category` | `conversation`, `live` | 对话或直播场景 | `conversation` | `live` | confirmed |
+| identity | Scenario status | `scenario.status` | `draft`, `active`, `paused`, `archived` | 配置生命周期；修改不向运行中会话发停播 | `draft` | 准备期 `draft`，验收后 `active` | confirmed |
+| identity | Scenario name | `scenario.name` | non-empty string | 场景管理名，建议标明主题/语言 | `New Scenario` | 中文管理名 (`set`) | confirmed |
+| identity | Scenario instructions | `config.system_prompt` | string | 追加在 Agent 两份 MD 之后，仅放本场增量约束 | `""` | 仅放本场增量约束 (`EMPTY` or `set`) | confirmed |
+| speech | Enable speech emotion delivery (W01) | `config.speech_emotion_enabled` | `false`, `true` | 控制下发 `say` 时是否附带每行情感 | `false` | **`true`** | confirmed |
+| speech | Live script entries (W01) | `config.live_script_entries` | `[{id, text, emotion}]`; 9 tags (`natural, non, neutral, happy, sad, angry, fearful, disgust, surprised`) | 逻辑行情感记录；`non`/`neutral` 协议未区分听感 | `natural` per line | 逐行分配语义明确的 7 标签之一 | confirmed |
+| speech | Generated script language (W03) | `config.live_script_language` | `English, Chinese, French, Spanish, Russian, German, Korean, Japanese, Indonesian, Vietnamese` | 内容生成语种；真实播出语言与专有名词由 `Agents.md` 锁死 | `English` | **`English`** | confirmed |
+| context | Memory retrieval | `config.context_routing.memory` | `disabled`, `llm`, `always`, `hybrid` | 回复前按可信 `viewer_id` 召回记忆 | `disabled` | **`hybrid`** | confirmed |
+| context | Memory results | `config.context_routing.memory_limit` | integer `1–50` | 最多召回记忆条数 | `6` | **`6`**（多轮记忆需求高时 `set` 为 `10`） | confirmed |
+| context | Knowledge retrieval | `config.context_routing.knowledge` | `disabled`, `llm`, `always`, `hybrid` | 回复前检索 OpenFM 知识 | `disabled` | **`hybrid`**（0 知识文档时回退 `disabled`） | confirmed |
+| context | Knowledge results | `config.context_routing.knowledge_limit` | integer `1–50` | 返回知识条数上限 | `6` | **动态：`clamp(上传OpenFM的MD总数, 1, 50)`** | confirmed |
+| context | Knowledge library & domain | `config.context_routing.collection_id`, `.domain` | string pair | 启用知识检索必选且需同 Agent 归属 | `""` | 新建/指定 Agent 专属库 + `general` | confirmed |
+| context | Capability authorization | `capability_grants`, `external_capability_grants` | auto-derived | 由记忆/知识/编排/规则自动推导，禁止手工篡改 | auto | 交平台自动推导 | confirmed |
+| runtime | Live mode | `config.live_mode` | `manual`, `auto_online`, `auto_online_prologue`, `auto_knowledge`, `auto_knowledge_prologue` | 手工脚本或自动采集编稿模式 | `manual` | **`manual`** | confirmed |
+| runtime | When content ends | `config.live_end_mode` | `graceful`, `loop` | 正文结束或循环（编排启用时另有节目循环） | `graceful` | **`graceful`** | confirmed |
+| runtime | Live line interval (ms) | `config.live_line_interval_ms` | `100–120000` | 口播节奏提示间隔 | `1200` | **`1200`**（紧凑型可 `500`） | confirmed |
+| runtime | Resume after interruption (s) | `config.live_interrupt_resume_seconds` | `0–300` | 互动打断后恢复提示秒数 | `30` | **`3`–`30`** | confirmed |
+| runtime | Digital-human live chunking | `config.live_dh_chunk_mode` | `medium`, `sentence`, `line`, `hybrid` | 分句送数字人侧粒度 | `medium` | **`medium`** | confirmed |
+| runtime | Scripts & materials | `live_script_md`, `live_prologue_md`, `live_mat_md` | Markdown strings | 权威正文 / 一次性开场（不入循环）/ 准备源材料 | `""` | 完整 `LiveScript.md`；按需用 `Prologue.md` / `LiveMat.md` | confirmed |
+| runtime | Auto online source settings | `auto_source`, `auto_categories`, `auto_entries_per_category`, `auto_min_chars`, `auto_target_seconds_per_entry`, `auto_min_script_words`, `auto_min_script_lines`, `auto_prebuffer_scripts`, `auto_script_style` | 见平台面板 | 仅 `auto_online*` 自动准备流程使用 | 平台默认 | 仅选 `auto_online*` 时逐项指定 | confirmed |
+| runtime | Auto knowledge settings | `knowledge_live_collection_id`, `knowledge_live_domain`, `knowledge_live_document_order`, `knowledge_live_loop_start_index`, `knowledge_live_loop_end_index` | 见平台面板 | 仅 `auto_knowledge*` 模式从知识库编稿使用 | 平台默认 | 仅选 `auto_knowledge*` 时使用 | confirmed |
+| audience | Selected-comment queue | `config.live_audience` | `enabled` (`false/true`), `llm_enabled` (`false/true`), `reject_keywords` (`<=100`), `accept_keywords` (`<=100`), `reject_rules` (`<=8000`), `accept_rules` (`<=8000`), `capacity` (`1-200`), `expiry_seconds` (`null` or `1-86400`) | 拒收优先 → 接受词 → 可选 LLM（无接受条件时未拒绝默认放行）；离线期评论排队 180s；`reject_rules`/`accept_rules` 中文优先 | `enabled: false`, `capacity: 20`, `expiry_seconds: null` | 临时开启或默认；关键词用观众输入语种，语义规则用中文并排除指令碰撞词；**上线前须回归验证** | needs regression |
+| orchestration | Programme sequence (W06/W07) | `config.live_programme` | `schema_version: "2"`, `enabled` (`false/true`), `loop_start`/`loop_end` (JSON 0-based `[start, end)`), `elements` (`<=500`) | 有序节目表；UI 支持 Position 移动 | `enabled: false`, `loop: null` | 有序节目时开启；严格不将 Prologue 放进循环 | confirmed |
+| orchestration | Element type | `elements[].type` | `live`, `template_video`, `simulated_comment` | 实时口播（含自然断句互动）/ 预录离线视频 / 虚拟弹幕 | `live` | 三态协同：离线素材在 `template_video` 固定出场，并与 `live` 和 `simulated_comment` 对角错峰配合 | confirmed |
+| orchestration | Template category & switch | `elements[].template_category`, `template_switch_mode` | category string; `GRACEFUL` / `HARD` | 控制进入此项模板时不跳帧；`script_exhausted` 时前端强制 `HARD` | `GRACEFUL` | **`GRACEFUL`**（`template_video` 必填精确类别） | confirmed |
+| orchestration | Live element settings | `source` (`script`/`prologue`/`none`), `line_start` (`1-10000`), `line_end` (`0-10000`), `source_hash`, `background_loop`, `max_performances` (`null` or `1-10`) | 见左 | 口播绑定非空行段与 `source_hash`；底板循环；每轮表演上限（**禁用 `max_performances=1` 配 `performance_limit`**） | `source: script`, `background_loop: true`, `max_performances: null` | **`background_loop: true`（默认勾选循环播放背景模板）**、**`max_performances: null`（留空）** | confirmed |
+| orchestration | Element end & timing (W09) | `end_condition`, `duration_seconds` (`1-86400`), `count_interaction_time` (`true`/`false`) | `video_ended`, `script_exhausted`, `duration`, `performance_limit`, `legacy` (仅虚拟弹幕) | 推进边界；`count_interaction_time=false` 仅在互动执行与等待时停表 | live: `script_exhausted`; video: `video_ended` | 实时口播默认 **`video_ended`**（无稿接话窗可用 `duration`）；离线视频 **`video_ended`** | confirmed |
+| orchestration | Simulated comment (W10-W12) | `text` (`1-500`, single-line), `userId` (`1-64`), `userInfo` (`'{"nickname":"...","imgurl":""}'`) | 见左 | 下发 `brain.simulated_comment@1`；SENT 完成并立即推进下一项；`userId` 统一用 `_` 拼 `_<触发词>`（空格统一替换为 `_`，严禁空格与 `&`）或 `_LLM` | `userId: sim_viewer_001` | **比例与节奏按访谈选定（推荐弹幕主驱动 `1:2`–`1:3`，`Text` 用 2–7 词公屏短句/短词拼接）**；全表唯一；并发连发必配 `Per viewer` + 足额 `live` 消化窗 | confirmed |
+| interaction | Rules of interaction | `config.interaction_workflows` | `<=50` rules; `trigger: comment`, `any_keywords` (`<=100`), `semantic`, `feedback`, `timing` (`after_current_speech`, `immediate`), `return_policy` (`resume`, `stay`, `finish`), `failure_policy` (`abort`, `continue`), `cooldown_seconds` (`0-86400`), `cooldown_scope` (`session`, `viewer`), `expiry_seconds` (`null` or `1-86400`) | 先全表按序查 `any_keywords` 子串匹配（同规则内亦先序匹配），不中再按序查 `semantic` | `enabled: true`, `timing: after_current_speech`, `return_policy: resume`, `failure_policy: abort`, `cooldown_scope: session`, `expiry_seconds: null` | **仅配 `Comments`（不配礼物/按钮/卡片）**；**常规规则 `cooldown=1`**（少触发彩蛋/重型动作抬高冷却），**`expiry=EMPTY`（留空）**；`semantic` 中文优先；`feedback` 用播出语种，长推理/趣测/塔罗必配、短快答与纯切视频留空 | confirmed |
+| interaction | Workflow steps (W08) | `steps[]` (`1-8` steps) | `type`: `say`, `reply`, `performance`, `internal`, `external`, `template`; `audience_wait_seconds` (`0-300`, total `<=1200`); `template_mode` (`none`, `fixed`, `assisted`), `category`, `required`, `template_trigger` (`before_action`, `after_action`) | 有序动作；非零 `audience_wait_seconds` 在该步完成并播报后等待同一发起观众回复（提前回复或窗口内回复均推进下一步；`0` 直接继续/结束本轮）；**`reply` 提示词可写中文**（须写明口播语种） | `audience_wait_seconds: 0`, `template_mode: none`, `template_trigger: before_action`, `required: false` | 单轮直答 / 纯切视频 / 最终收尾步 **`Wait=0`**；趣测/塔罗等每个需等观众选答的发问步设 **`Wait=15–30`** | confirmed |
+| validation | Grouped save & readback | `POST /config-save` | groups: `identity`, `runtime`, `audience` | `partial` 时成功组生效、失败组仅留前端页面；通过 `GET /bot-profiles/{aid}/scenario-profiles` 回读 | — | 全组成功并核对 `active_revision_id` | confirmed |
 
-## 保存状态规则
+## 状态、冲突与缺陷拦截原则
 
-每个字段在生成摘要中只出现一个最终值和一个来源状态。新建场景没有可继承值时使用 `set` 或明确的 `platform default`；迁移场景只有用户要求保留才写 `inherit`；清空知识、循环、过期时间或旧规则时写 `clear`，不能用空白含糊表示。上传侧保存后必须逐组回读；`Partially saved` 时只接受成功组的实际回读值，失败组保持待处理。关闭未保存板块出现的高层确认弹窗属于上传流程观察，生成技能只提示上传侧先保存并回读，不把它写成内容包字段。
-
-## 无点播场景
-
-若本场明确不提供互动点播，编排中不创建空的 `Queued performances` 元素，规则中不生成无目标的 `Performance deployment` 步骤，也不因存在 LIPSYNC 底板就宣称有点播窗口。普通评论回复可单独存在，但必须在访谈和规则中与点播体验分开描述。
-
-## 固定默认的边界
-
-“Brain reports video ended + block audience comments”是本技能对实时口播/固定视频元素的运营默认，须按本场内容重新确认；它不等于所有互动窗口都屏蔽评论。媒体播放失败、超时和恢复属于 FastDH 兜底，本技能不为它们增加脚本或验收分支。
-
-平台能力自动推导，不生成授权勾选项。数字人媒体由使用者按别名上传；本技能维护别名、映射和文档引用，不代替上传或生成平台 ID。实际 ID、revision、source hash、playback instance 和事件结果只能在控制台或 Brain 回读后填写。
-
-## 三个独立配置面
-
-选评评论队列（§9）、节目中的互动点播窗口（§10）和弹幕规则（§11）分别记录、分别保存、分别回读。普通评论生成回复与指令点播是不同体验：不能因为存在一个就宣称另一个已配置。每次访问可执行的表演数量、可接收的请求数量，以及点播视频期间是否暂停计时也是三个不同问题，必须分别询问和填写。所有实际创建的弹幕规则启用；未被用户选择的互动规则不创建。一个案例中的 13 个固定口播、6 个离线视频、6 个互动窗口或 7 条启用规则都是案例数据，不是默认值；PETOPIA 的临时别名也不迁移。
-
-严格整条匹配、返场、精确代码、窗口内恢复、接收/播放次数等能力只在当前控制台回读或实播证据存在时写入定稿。历史上看见 `111` 的子串命中时，可以把 `1111`、`hi111` 作为反例记录，但不能把它当作平台全局规则或自动生成默认。
-
-运营观察表明现有底板首尾帧相同，Brain 视频结束有利于自然切换；指定时长或脚本结束可能出现跳帧。长口播可能引发重复动作，短口播可能静默。因此先按自然语义和情感转折分段，再按情感换底板；用实测音频或语言/语速区间估算，不用固定时长、行数或占比硬切。以上是运营观察，不是平台字段默认；静态配置、预览和保存成功都不能证明实播。
-
-逐条互动交接字段以 [互动交接两表](interaction-tables.md) 为唯一填写规范；此处为概览，不另维护第二份规则值。
+1. **三态协同与防吞护栏**：按访谈确认的口播体量（精简 1–2 句短过渡、`No script` 接话窗或 3–6 句）与虚拟弹幕配比（`1:1`、`1:2`–`1:3` 等）编排；同一 `clip_` 固定位与指定点播触发位落在循环对角两侧；连放相邻 `simulated_comment` 波次时，相关规则须设 `Per viewer` 冷却并预留足额 `live` 消化窗口。
+2. **已知后端缺陷拦截**：严禁输出或提交 `max_performances: 1` 搭配 `end_condition: "performance_limit"`（后端清理逻辑会清空 `1` 为 `null` 导致校验失败），统一使用 `video_ended`、`duration` 或 `script_exhausted`。
+3. **动态 `knowledge_limit` 约定**：上传时由 `fastdh-console-upload` 按实际进入 OpenFM 的 MD 文档数 `N`（包含 `video_template_*.md`、`multimedia_*.md` 及声明的知识文档）自动计算 `clamp(N, 1, 50)`；生成侧在 `LiveScript_Nonempty_Line_Index.md` 中填写 `dynamic`。
