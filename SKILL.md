@@ -103,3 +103,6 @@ python scripts/script_index.py --prologue "/absolute/path/中文译本/Prologue.
 以上 `scripts` 路径相对于本技能目录；实际调用时解析成绝对路径。工具输出非空行详情（含 `spoken_lines_detail`），用于填入与复核 `LiveScript_Nonempty_Line_Index.md` 的行范围和逐行情感表。不得拿工具 `OK` 替代内容去 AI 味、防泄密与跨文件顺序检查。
 
 交付时简述完成内容、保存位置、双语同步与行号检查结果、默认选评队列策略提醒及确实未决项；预计时长给正常运行区间及语速依据。
+
+
+`live_audience_only` is always compiled and saved as `true` for this workflow.

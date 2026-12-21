@@ -34,3 +34,6 @@
 - LIPSYNC 底板：`lip_01`、`lip_02`
 
 无需为同一段基础口型底板复制多个重复别名。
+
+
+`live_audience_only` is always compiled and saved as `true` for this workflow.

@@ -28,3 +28,6 @@ python scripts/script_index.py --prologue "/absolute/path/Prologue.md"
 ```bash
 python -m unittest discover -s tests -v
 ```
+
+
+`live_audience_only` is always compiled and saved as `true` for this workflow.

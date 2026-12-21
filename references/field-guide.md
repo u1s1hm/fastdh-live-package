@@ -44,3 +44,6 @@
 1. **三态协同与防吞护栏**：按访谈确认的口播体量（精简 1–2 句短过渡、`No script` 接话窗或 3–6 句）与虚拟弹幕配比（`1:1`、`1:2`–`1:3` 等）编排；同一 `clip_` 固定位与指定点播触发位落在循环对角两侧；连放相邻 `simulated_comment` 波次时，相关规则须设 `Per viewer` 冷却并预留足额 `live` 消化窗口。
 2. **已知后端缺陷拦截**：严禁输出或提交 `max_performances: 1` 搭配 `end_condition: "performance_limit"`（后端清理逻辑会清空 `1` 为 `null` 导致校验失败），统一使用 `video_ended`、`duration` 或 `script_exhausted`。
 3. **动态 `knowledge_limit` 约定**：上传时由 `fastdh-console-upload` 按实际进入 OpenFM 的 MD 文档数 `N`（包含 `video_template_*.md`、`multimedia_*.md` 及声明的知识文档）自动计算 `clamp(N, 1, 50)`；生成侧在 `LiveScript_Nonempty_Line_Index.md` 中填写 `dynamic`。
+
+
+`live_audience_only` is always compiled and saved as `true` for this workflow.

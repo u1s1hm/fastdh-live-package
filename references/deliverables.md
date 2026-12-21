@@ -208,3 +208,6 @@ video_template_category: clip_01
 2. **观众评论筛选策略 (`## Audience Comment Selection`)**：`| Field | Value |`（见 [interaction-tables.md](interaction-tables.md)）
 3. **互动逐规则表（17 列）**与 **互动逐步骤表（13 列，含 `Wait seconds`）**（见 [interaction-tables.md](interaction-tables.md)）
 4. **待确认项**：仅记录真正待决的业务或实播验证项。
+
+
+`live_audience_only` is always compiled and saved as `true` for this workflow.
